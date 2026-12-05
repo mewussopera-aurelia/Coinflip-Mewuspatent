@@ -11,20 +11,33 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
-          java-version: '25'
+          java-version: '21'
           distribution: 'temurin'
 
-      - name: Build with Gradle
-        run: chmod +x gradlew && ./gradlew build
+      - name: Find Gradle project
+        run: |
+          find . -name build.gradle -o -name build.gradle.kts
 
-      - name: Upload JAR
-        uses: actions/upload-artifact@v4
+      - name: Build
+        run: |
+          chmod +x */gradlew 2>/dev/null || true
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew build
+          elif [ -f */gradlew ]; then
+            cd "$(dirname "$(find . -name gradlew | head -n 1)")"
+            chmod +x gradlew
+            ./gradlew build
+          else
+            echo "Gradle wrapper bulunamadı."
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
         with:
-          name: Minecraft-Plugin
-          path: build/libs/*.jar
+          name: AureliaCoinflip-JAR
+          path: '**/build/libs/*.jar'
